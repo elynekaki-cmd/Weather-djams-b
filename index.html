@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>طقس بوزريعة مباشر | Bouzareah Live Weather</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        * {
+            font-family: 'Cairo', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #f8fafc;
+            background: #0f172a;
+            transition: background 1.2s ease-in-out;
+        }
+
+        /* Dynamic Sky Backgrounds */
+        .sky-bg {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            transition: background 1.2s ease;
+        }
+
+        .sky-clear-day {
+            background: linear-gradient(160deg, #0284c7 0%, #38bdf8 48%, #fde68a 100%);
+        }
+
+        .sky-cloudy {
+            background: linear-gradient(160deg, #334155 0%, #64748b 55%, #94a3b8 100%);
+        }
+
+        .sky-rain {
+            background: linear-gradient(170deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+        }
+
+        .sky-storm {
+            background: linear-gradient(170deg, #020617 0%, #1e1b4b 55%, #312e81 100%);
+        }
+
+        .sky-night {
+            background: linear-gradient(170deg, #020617 0%, #0f172a 55%, #1e293b 100%);
+        }
+
+        /* Atmospheric Effects Canvas */
+        #weather-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Sun Glow Orb */
+        .sun-orb {
+            position: fixed;
+            top: -80px;
+            left: 10%;
+            width: 340px;
+            height: 340px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(254, 240, 138, 0.9) 0%, rgba(251, 191, 36, 0.4) 35%, rgba(251, 191, 36, 0) 70%);
+            filter: blur(18px);
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 1s ease;
+            animation: pulseSun 6s ease-in-out infinite alternate;
+            pointer-events: none;
+        }
+
+        @keyframes pulseSun {
+            0% { transform: scale(1) translate(0, 0); }
+            100% { transform: scale(1.12) translate(10px, 12px); }
+        }
+
+        /* Lightning Flash */
+        .lightning-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.85);
+            z-index: -1;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .flash-active {
+            animation: lightningFlash 0.6s ease-out;
+        }
+
+        @keyframes lightningFlash {
+            0% { opacity: 0; }
+            15% { opacity: 0.7; }
+            30% { opacity: 0.1; }
+            45% { opacity: 0.85; }
+            100% { opacity: 0; }
+        }
+
+        /* Glassmorphism Cards */
+        .glass {
+            background: rgba(15, 23, 42, 0.28);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+        }
+
+        .glass-strong {
+            background: rgba(15, 23, 42, 0.36);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.24);
+        }
+
+        /* Entrance Animations */
+        .fade-up {
+            animation: fadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+            transform: translateY(18px);
+        }
+
+        @keyframes fadeUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .delay-1 { animation-delay: 0.08s; }
+        .delay-2 { animation-delay: 0.16s; }
+        .delay-3 { animation-delay: 0.24s; }
+        .delay-4 { animation-delay: 0.32s; }
+
+        /* Pulsing Live Dot */
+        .live-dot {
+            position: relative;
+            display: inline-flex;
+            width: 10px;
+            height: 10px;
+        }
+        .live-dot::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: #4ade80;
+            animation: pingDot 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+        .live-dot::after {
+            content: '';
+            position: relative;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #22c55e;
+        }
+
+        @keyframes pingDot {
+            75%, 100% {
+                transform: scale(2.2);
+                opacity: 0;
+            }
+        }
+
+        /* Smooth Floating Icon */
+        .float-slow {
+            animation: floatSlow 4s ease-in-out infinite;
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+
+        /* Custom Scrollbar for Hourly Strip */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Compass Arrow */
+        .compass-arrow {
+            transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Temperature Bar Gradient */
+        .temp-bar-fill {
+            background: linear-gradient(90deg, #38bdf8 0%, #facc15 60%, #fb923c 100%);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-sky-400 selection:text-slate-900">
+
+    <!-- Dynamic Sky Background Layer -->
+    <div id="sky-bg" class="sky-bg sky-cloudy"></div>
+    <div id="sun-orb" class="sun-orb"></div>
+    <div id="lightning-overlay" class="lightning-overlay"></div>
+    <canvas id="weather-canvas"></canvas>
+
+    <!-- Main App Container -->
+    <main class="relative z-10 max-w-5xl mx-auto px-4 pt-5 pb-28 sm:px-6 lg:px-8">
+
+        <!-- Top Header Bar -->
+        <header class="flex items-center justify-between gap-3 mb-5 fade-up">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl glass flex items-center justify-center shadow-lg">
+                    <i data-lucide="map-pin" class="w-5 h-5 text-amber-300"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight drop-shadow">بوزريعة</h1>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-black/25 border border-white/15 backdrop-blur-md">
+                            <span class="live-dot"></span>
+                            مباشر
+                        </span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-white/80 font-medium">الجزائر العاصمة • ارتفاع 340م</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <div class="hidden sm:flex flex-col items-end text-xs text-white/80 ml-1">
+                    <span id="current-date" class="font-semibold">جاري التحميل...</span>
+                    <span id="last-updated" class="opacity-80">آخر تحديث: --:--</span>
+                </div>
+                <button id="refresh-btn" title="تحديث البيانات" class="w-11 h-11 rounded-2xl glass flex items-center justify-center hover:bg-white/20 active:scale-95 transition-all cursor-pointer">
+                    <i id="refresh-icon" data-lucide="refresh-cw" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Hero Card (Immediate Impact) -->
+        <section class="glass-strong rounded-[2rem] p-6 sm:p-8 mb-5 fade-up delay-1 relative overflow-hidden">
+            <!-- Subtle decorative highlight -->
+            <div class="absolute -top-24 -left-24 w-64 h-64 rounded-full bg-white/10 blur-3xl pointer-events-none"></div>
+
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+                <!-- Temp & Condition -->
+                <div class="flex items-center justify-between md:justify-start gap-6 sm:gap-8">
+                    <div>
+                        <div class="flex items-start leading-none">
+                            <span id="hero-temp" class="text-7xl sm:text-8xl font-black tracking-tighter drop-shadow-md">--</span>
+                            <span class="text-3xl sm:text-4xl font-bold mt-2 text-amber-300">°C</span>
+                        </div>
+                        <div class="mt-3 flex flex-wrap items-center gap-2">
+                            <span id="hero-status" class="text-xl sm:text-2xl font-bold drop-shadow">جاري الاتصال...</span>
+                        </div>
+                        <p class="text-sm text-white/85 mt-1 font-medium">
+                            المحسوسة <span id="hero-feels" class="font-bold text-white">--°</span>
+                            <span class="mx-2 opacity-50">•</span>
+                            الأعلى <span id="hero-high" class="font-bold text-amber-200">--°</span> / الأدنى <span id="hero-low" class="font-bold text-sky-200">--°</span>
+                        </p>
+                    </div>
+
+                    <!-- Animated Big Weather Icon -->
+                    <div id="hero-icon-wrap" class="float-slow flex items-center justify-center w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-white/10 border border-white/15 shadow-inner">
+                        <i data-lucide="cloud-sun" class="w-14 h-14 sm:w-16 sm:h-16 text-amber-300"></i>
+                    </div>
+                </div>
+
+                <!-- Quick Summary Side Stats (Desktop) -->
+                <div class="flex md:flex-col gap-3 sm:gap-4 justify-between border-t md:border-t-0 md:border-r border-white/15 pt-4 md:pt-0 md:pr-8 text-sm">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center">
+                            <i data-lucide="sunrise" class="w-4 h-4 text-amber-300"></i>
+                        </div>
+                        <div>
+                            <p class="text-[11px] text-white/70">الشروق</p>
+                            <p id="sunrise-time" class="font-bold">--:--</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center">
+                            <i data-lucide="sunset" class="w-4 h-4 text-orange-300"></i>
+                        </div>
+                        <div>
+                            <p class="text-[11px] text-white/70">الغروب</p>
+                            <p id="sunset-time" class="font-bold">--:--</p>
+                        </div>
+                    </div>
+                    <div class="sm:hidden flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center">
+                            <i data-lucide="clock" class="w-4 h-4 text-sky-300"></i>
+                        </div>
+                        <div>
+                            <p class="text-[11px] text-white/70">التحديث</p>
+                            <p id="last-updated-mobile" class="font-bold">--:--</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Local Bouzareah Context Banner -->
+            <div id="tip-banner" class="mt-6 rounded-2xl bg-black/25 border border-white/15 px-4 py-3 flex items-start sm:items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-300/30 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                    <i id="tip-icon" data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
+                </div>
+                <p id="tip-text" class="text-xs sm:text-sm leading-relaxed text-white/95 font-medium">
+                    جاري تحليل الأجواء فوق مرتفعات بوزريعة لتقديم نصيحة محلية مخصصة...
+                </p>
+            </div>
+        </section>
+
+        <!-- Quick Highlights Grid (4 Key Metrics) -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5 fade-up delay-2">
+            <!-- Humidity -->
+            <div class="glass rounded-3xl p-4 sm:p-5 flex flex-col justify-between hover:bg-white/15 transition-colors">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs sm:text-sm text-white/80 font-semibold">الرطوبة</span>
+                    <div class="w-8 h-8 rounded-xl bg-sky-400/20 flex items-center justify-center">
+                        <i data-lucide="droplets" class="w-4 h-4 text-sky-300"></i>
+                    </div>
+                </div>
+                <div class="flex items-baseline gap-1">
+                    <span id="stat-humidity" class="text-3xl font-extrabold">--</span>
+                    <span class="text-sm text-white/80">%</span>
+                </div>
+                <p id="stat-humidity-desc" class="text-[11px] text-white/75 mt-1">--</p>
+            </div>
+
+            <!-- Wind -->
+            <div class="glass rounded-3xl p-4 sm:p-5 flex flex-col justify-between hover:bg-white/15 transition-colors">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs sm:text-sm text-white/80 font-semibold">الرياح</span>
+                    <div class="w-8 h-8 rounded-xl bg-emerald-400/20 flex items-center justify-center">
+                        <i id="wind-compass" data-lucide="navigation-2" class="w-4 h-4 text-emerald-300 compass-arrow"></i>
+                    </div>
+                </div>
+                <div class="flex items-baseline gap-1.5">
+                    <span id="stat-wind" class="text-3xl font-extrabold">--</span>
+                    <span class="text-xs text-white/80">كم/س</span>
+                </div>
+                <p id="stat-wind-dir" class="text-[11px] text-white/75 mt-1">--</p>
+            </div>
+
+            <!-- Precipitation Probability -->
+            <div class="glass rounded-3xl p-4 sm:p-5 flex flex-col justify-between hover:bg-white/15 transition-colors">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs sm:text-sm text-white/80 font-semibold">فرصة الأمطار</span>
+                    <div class="w-8 h-8 rounded-xl bg-indigo-400/20 flex items-center justify-center">
+                        <i data-lucide="cloud-rain" class="w-4 h-4 text-indigo-300"></i>
+                    </div>
+                </div>
+                <div class="flex items-baseline gap-1">
+                    <span id="stat-rain" class="text-3xl font-extrabold">--</span>
+                    <span class="text-sm text-white/80">%</span>
+                </div>
+                <p id="stat-rain-desc" class="text-[11px] text-white/75 mt-1">خلال الساعات القادمة</p>
+            </div>
+
+            <!-- Pressure -->
+            <div class="glass rounded-3xl p-4 sm:p-5 flex flex-col justify-between hover:bg-white/15 transition-colors">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs sm:text-sm text-white/80 font-semibold">الضغط الجوي</span>
+                    <div class="w-8 h-8 rounded-xl bg-amber-400/20 flex items-center justify-center">
+                        <i data-lucide="gauge" class="w-4 h-4 text-amber-300"></i>
+                    </div>
+                </div>
+                <div class="flex items-baseline gap-1.5">
+                    <span id="stat-pressure" class="text-3xl font-extrabold">--</span>
+                    <span class="text-xs text-white/80">hPa</span>
+                </div>
+                <p id="stat-pressure-desc" class="text-[11px] text-white/75 mt-1">مستقر نسبياً</p>
+            </div>
+        </section>
+
+        <!-- Hourly Forecast Strip (24h) -->
+        <section class="glass rounded-[2rem] p-5 sm:p-6 mb-5 fade-up delay-3">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="clock" class="w-5 h-5 text-sky-300"></i>
+                    <h2 class="text-base sm:text-lg font-bold">التوقعات بالساعات (24 ساعة)</h2>
+                </div>
+                <span class="text-xs text-white/70">اسحب للتصفح</span>
+            </div>
+            <div id="hourly-container" class="flex gap-3 overflow-x-auto no-scrollbar pb-1 scroll-smooth">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- 7-Day Forecast List -->
+        <section class="glass rounded-[2rem] p-5 sm:p-6 mb-6 fade-up delay-4">
+            <div class="flex items-center gap-2 mb-4">
+                <i data-lucide="calendar-days" class="w-5 h-5 text-amber-300"></i>
+                <h2 class="text-base sm:text-lg font-bold">توقعات 7 أيام القادمة</h2>
+            </div>
+            <div id="daily-container" class="divide-y divide-white/10">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="text-center text-xs text-white/70 pb-4">
+            <p>مصدر البيانات الحية: <span class="font-semibold text-white/90">Open-Meteo API</span> • إحداثيات بوزريعة (36.7875°N, 3.0156°E)</p>
+            <p id="cache-badge" class="mt-1 opacity-80"></p>
+        </footer>
+    </main>
+
+    <!-- Floating Weather Mood Preview Bar -->
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-xl">
+        <div class="glass-strong rounded-full px-3 py-2 flex items-center justify-between gap-1.5 shadow-2xl border border-white/25 overflow-x-auto no-scrollbar">
+            <span class="text-[11px] font-bold text-white/80 whitespace-nowrap px-2 hidden sm:inline">معاينة الأجواء:</span>
+            <button data-mood="live" class="mood-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all bg-white text-slate-900 shadow">
+                الحقيقة
+            </button>
+            <button data-mood="clear-day" class="mood-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all hover:bg-white/15 text-white/90">
+                ☀️ مشمس
+            </button>
+            <button data-mood="cloudy" class="mood-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all hover:bg-white/15 text-white/90">
+                ☁️ غائم
+            </button>
+            <button data-mood="rain" class="mood-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all hover:bg-white/15 text-white/90">
+                🌧️ ممطر
+            </button>
+            <button data-mood="storm" class="mood-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all hover:bg-white/15 text-white/90">
+                ⛈️ عاصف
+            </button>
+            <button data-mood="night" class="mood-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all hover:bg-white/15 text-white/90">
+                🌙 ليلي
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Exact coordinates for Bouzareah, Algiers
+        const BOUZAREAH_LAT = 36.7875;
+        const BOUZAREAH_LON = 3.0156;
+        const CACHE_KEY = 'bouzareah_weather_cache_v1';
+        const API_URL = `https://api.open-meteo.com/v1/forecast?latitude=${BOUZAREAH_LAT}&longitude=${BOUZAREAH_LON}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,pressure_msl,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,precipitation_probability,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max&timezone=Africa%2FAlgiers&forecast_days=7`;
+
+        let currentRealMood = 'cloudy';
+        let activeMood = 'cloudy';
+        let lightningTimer = null;
+
+        // WMO Weather Code mapping to Arabic label, icon, and visual mood
+        function mapWeatherCode(code, isDay = 1) {
+            if (code === 0) {
+                return { label: isDay ? 'صافي ومشمس' : 'سماء صافية', icon: isDay ? 'sun' : 'moon', mood: isDay ? 'clear-day' : 'night' };
+            }
+            if (code === 1 || code === 2) {
+                return { label: 'غائم جزئياً', icon: isDay ? 'cloud-sun' : 'cloud-moon', mood: isDay ? 'clear-day' : 'night' };
+            }
+            if (code === 3) {
+                return { label: 'غائم كلياً', icon: 'cloud', mood: isDay ? 'cloudy' : 'night' };
+            }
+            if (code === 45 || code === 48) {
+                return { label: 'ضبابي', icon: 'cloud-fog', mood: 'cloudy' };
+            }
+            if ([51, 53, 55, 56, 57].includes(code)) {
+                return { label: 'رذاذ خفيف', icon: 'cloud-drizzle', mood: 'rain' };
+            }
+            if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) {
+                return { label: 'ممطر', icon: 'cloud-rain', mood: 'rain' };
+            }
+            if ([71, 73, 75, 77, 85, 86].includes(code)) {
+                return { label: 'ثلوج خفيفة', icon: 'snowflake', mood: 'cloudy' };
+            }
+            if ([95, 96, 99].includes(code)) {
+                return { label: 'عاصفة رعدية', icon: 'cloud-lightning', mood: 'storm' };
+            }
+            return { label: 'غائم', icon: 'cloud', mood: isDay ? 'cloudy' : 'night' };
+        }
+
+        // Convert wind degree to Arabic direction
+        function getWindDirectionAr(deg) {
+            const dirs = ['شمالية', 'شمالية شرقية', 'شرقية', 'جنوبية شرقية', 'جنوبية', 'جنوبية غربية', 'غربية', 'شمالية غربية'];
+            const idx = Math.round(deg / 45) % 8;
+            return dirs[idx];
+        }
+
+        // Format time HH:MM in 24h
+        function formatHour(isoString) {
+            const d = new Date(isoString);
+            return d.toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit', hour12: false });
+        }
+
+        // Generate smart local tip for Bouzareah
+        function getBouzareahTip(temp, wind, rainProb, code) {
+            if ([95, 96, 99].includes(code)) {
+                return {
+                    icon: 'zap',
+                    text: 'تنبيه محلي: أجواء رعدية فوق مرتفعات بوزريعة، يُنصح بتجنب الأماكن المكشوفة والحذر أثناء القيادة نحو الشوفالي أو بن عكنون.'
+                };
+            }
+            if (wind >= 28) {
+                return {
+                    icon: 'wind',
+                    text: 'هبات رياح نشطة على قمة بوزريعة حالياً! قد تشعر بانخفاض إضافي في الحرارة، يُنصح بملابس واقية من الرياح.'
+                };
+            }
+            if (rainProb >= 60 || [61, 63, 65, 80, 81, 82].includes(code)) {
+                return {
+                    icon: 'umbrella',
+                    text: 'فرصة مرتفعة للأمطار في بوزريعة. خذ مظلتك معك، وتوخَ الحذر من الطرقات الزلقة في المنحدرات.'
+                };
+            }
+            if (code === 45 || code === 48) {
+                return {
+                    icon: 'eye-off',
+                    text: 'رؤية أفقية محدودة بسبب الضباب فوق مرتفعات بوزريعة؛ يُرجى إشعال الأضواء الأمامية أثناء التنقل.'
+                };
+            }
+            if (temp >= 28) {
+                return {
+                    icon: 'sun',
+                    text: 'أجواء دافئة إلى حارة اليوم؛ احرص على شرب الماء وتجنب التعرض المباشر للشمس وقت الظهيرة.'
+                };
+            }
+            return {
+                icon: 'sparkles',
+                text: 'أجواء لطيفة فوق مرتفعات بوزريعة! مثالية للمشي والاستمتاع بإطلالة رائعة على خليج الجزائر العاصمة.'
+            };
+        }
+
+        // Fallback realistic data in case offline / API error
+        function getFallbackData() {
+            const now = new Date();
+            const hourlyTime = [];
+            const hourlyTemp = [];
+            const hourlyRain = [];
+            const hourlyCode = [];
+            const hourlyIsDay = [];
+            for (let i = 0; i < 24; i++) {
+                const t = new Date(now.getTime() + i * 3600000);
+                hourlyTime.push(t.toISOString());
+                const hr = t.getHours();
+                const isDay = hr >= 7 && hr <= 18 ? 1 : 0;
+                hourlyIsDay.push(isDay);
+                hourlyTemp.push(Math.round(14 + Math.sin((hr - 9) * Math.PI / 12) * 5));
+                hourlyRain.push(i < 6 ? 20 : 10);
+                hourlyCode.push(isDay ? 2 : 1);
+            }
+
+            const dailyTime = [];
+            const dailyMax = [19, 20, 17, 16, 18, 21, 20];
+            const dailyMin = [11, 12, 10, 9, 10, 12, 11];
+            const dailyCode = [2, 1, 61, 3, 2, 0, 1];
+            const dailyRain = [20, 10, 75, 30, 15, 5, 10];
+            const sunrise = [];
+            const sunset = [];
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(now.getTime() + i * 86400000);
+                dailyTime.push(d.toISOString().split('T')[0]);
+                sunrise.push(`${dailyTime[i]}T07:55`);
+                sunset.push(`${dailyTime[i]}T17:42`);
+            }
+
+            return {
+                current: {
+                    temperature_2m: 18.4,
+                    relative_humidity_2m: 58,
+                    apparent_temperature: 17.8,
+                    is_day: 1,
+                    precipitation: 0,
+                    weather_code: 2,
+                    pressure_msl: 1018,
+                    wind_speed_10m: 14,
+                    wind_direction_10m: 235
+                },
+                hourly: {
+                    time: hourlyTime,
+                    temperature_2m: hourlyTemp,
+                    precipitation_probability: hourlyRain,
+                    weather_code: hourlyCode,
+                    is_day: hourlyIsDay
+                },
+                daily: {
+                    time: dailyTime,
+                    weather_code: dailyCode,
+                    temperature_2m_max: dailyMax,
+                    temperature_2m_min: dailyMin,
+                    sunrise: sunrise,
+                    sunset: sunset,
+                    precipitation_probability_max: dailyRain
+                }
+            };
+        }
+
+        // Render Weather Data to DOM
+        function renderWeather(data, sourceLabel = 'متصل مباشرة') {
+            const c = data.current;
+            const info = mapWeatherCode(c.weather_code, c.is_day);
+            currentRealMood = info.mood;
+
+            // Date & Last Updated
+            const now = new Date();
+            document.getElementById('current-date').textContent = now.toLocaleDateString('ar-DZ', {
+                weekday: 'long', day: 'numeric', month: 'long'
+            });
+            const updatedStr = now.toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit', hour12: false });
+            document.getElementById('last-updated').textContent = `آخر تحديث: ${updatedStr}`;
+            document.getElementById('last-updated-mobile').textContent = updatedStr;
+            document.getElementById('cache-badge').textContent = `الحالة: ${sourceLabel}`;
+
+            // Hero Card
+            document.getElementById('hero-temp').textContent = Math.round(c.temperature_2m);
+            document.getElementById('hero-status').textContent = info.label;
+            document.getElementById('hero-feels').textContent = `${Math.round(c.apparent_temperature)}°`;
+            document.getElementById('hero-high').textContent = `${Math.round(data.daily.temperature_2m_max[0])}°`;
+            document.getElementById('hero-low').textContent = `${Math.round(data.daily.temperature_2m_min[0])}°`;
+
+            // Hero Icon
+            const iconColor = info.mood === 'clear-day' ? 'text-amber-300' : (info.mood === 'rain' || info.mood === 'storm' ? 'text-sky-300' : 'text-white');
+            document.getElementById('hero-icon-wrap').innerHTML = `<i data-lucide="${info.icon}" class="w-14 h-14 sm:w-16 sm:h-16 ${iconColor}"></i>`;
+
+            // Sunrise & Sunset
+            document.getElementById('sunrise-time').textContent = formatHour(data.daily.sunrise[0]);
+            document.getElementById('sunset-time').textContent = formatHour(data.daily.sunset[0]);
+
+            // Highlights Grid
+            const hum = Math.round(c.relative_humidity_2m);
+            document.getElementById('stat-humidity').textContent = hum;
+            document.getElementById('stat-humidity-desc').textContent = hum > 75 ? 'رطوبة مرتفعة' : (hum < 35 ? 'أجواء جافة' : 'معتدلة ومريحة');
+
+            const wind = Math.round(c.wind_speed_10m);
+            document.getElementById('stat-wind').textContent = wind;
+            document.getElementById('stat-wind-dir').textContent = `اتجاه ${getWindDirectionAr(c.wind_direction_10m)}`;
+            document.getElementById('wind-compass').style.transform = `rotate(${c.wind_direction_10m}deg)`;
+
+            // Current Hour Index for Rain Probability
+            const currentHourIso = new Date().toISOString().slice(0, 13);
+            let startIdx = data.hourly.time.findIndex(t => t.startsWith(currentHourIso));
+            if (startIdx < 0) startIdx = 0;
+
+            const currentRainProb = data.hourly.precipitation_probability[startIdx] ?? 0;
+            document.getElementById('stat-rain').textContent = currentRainProb;
+            document.getElementById('stat-rain-desc').textContent = currentRainProb >= 50 ? 'احتمال هطول مرتفع' : 'احتمال ضعيف حالياً';
+
+            const pressure = Math.round(c.pressure_msl);
+            document.getElementById('stat-pressure').textContent = pressure;
+            document.getElementById('stat-pressure-desc').textContent = pressure > 1018 ? 'ضغط مرتفع ومستقر' : (pressure < 1008 ? 'منخفض جوي قريب' : 'ضغط طبيعي');
+
+            // Local Tip Banner
+            const tip = getBouzareahTip(c.temperature_2m, wind, currentRainProb, c.weather_code);
+            document.getElementById('tip-icon').setAttribute('data-lucide', tip.icon);
+            document.getElementById('tip-text').textContent = tip.text;
+
+            // Hourly Forecast Strip (Next 24 hours)
+            const hourlyContainer = document.getElementById('hourly-container');
+            hourlyContainer.innerHTML = '';
+            for (let i = startIdx; i < Math.min(startIdx + 24, data.hourly.time.length); i++) {
+                const isNow = i === startIdx;
+                const hInfo = mapWeatherCode(data.hourly.weather_code[i], data.hourly.is_day[i]);
+                const hTemp = Math.round(data.hourly.temperature_2m[i]);
+                const hRain = data.hourly.precipitation_probability[i] ?? 0;
+                const hTime = isNow ? 'الآن' : formatHour(data.hourly.time[i]);
+
+                const card = document.createElement('div');
+                card.className = `flex flex-col items-center justify-between min-w-[74px] py-3.5 px-2 rounded-2xl border transition-all ${
+                    isNow ? 'bg-white/25 border-white/40 shadow-lg scale-[1.03]' : 'bg-white/10 border-white/10 hover:bg-white/15'
+                }`;
+                card.innerHTML = `
+                    <span class="text-xs font-bold ${isNow ? 'text-amber-200' : 'text-white/80'}">${hTime}</span>
+                    <i data-lucide="${hInfo.icon}" class="w-6 h-6 my-2.5 ${hInfo.mood === 'clear-day' ? 'text-amber-300' : 'text-white'}"></i>
+                    <span class="text-base font-extrabold">${hTemp}°</span>
+                    <div class="flex items-center gap-0.5 mt-1 text-[10px] font-bold ${hRain > 20 ? 'text-sky-300' : 'text-white/50'}">
+                        <i data-lucide="droplet" class="w-2.5 h-2.5"></i>
+                        <span>${hRain}%</span>
+                    </div>
+                `;
+                hourlyContainer.appendChild(card);
+            }
+
+            // 7-Day Forecast List
+            const dailyContainer = document.getElementById('daily-container');
+            dailyContainer.innerHTML = '';
+            const weekMin = Math.min(...data.daily.temperature_2m_min);
+            const weekMax = Math.max(...data.daily.temperature_2m_max);
+            const rangeSpan = Math.max(weekMax - weekMin, 1);
+
+            for (let i = 0; i < data.daily.time.length; i++) {
+                const dDate = new Date(data.daily.time[i] + 'T12:00:00');
+                const dayName = i === 0 ? 'اليوم' : dDate.toLocaleDateString('ar-DZ', { weekday: 'long' });
+                const dInfo = mapWeatherCode(data.daily.weather_code[i], 1);
+                const dMin = Math.round(data.daily.temperature_2m_min[i]);
+                const dMax = Math.round(data.daily.temperature_2m_max[i]);
+                const dRain = data.daily.precipitation_probability_max[i] ?? 0;
+
+                const leftPct = ((dMin - weekMin) / rangeSpan) * 100;
+                const widthPct = Math.max(((dMax - dMin) / rangeSpan) * 100, 12);
+
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-3 py-3.5 first:pt-1 last:pb-1';
+                row.innerHTML = `
+                    <span class="w-20 sm:w-28 text-sm font-bold truncate">${dayName}</span>
+                    <div class="flex items-center gap-2 w-20 justify-center">
+                        <i data-lucide="${dInfo.icon}" class="w-5 h-5 ${dInfo.mood === 'clear-day' ? 'text-amber-300' : 'text-sky-200'}"></i>
+                        ${dRain >= 15 ? `<span class="text-[11px] font-bold text-sky-300">${dRain}%</span>` : ''}
+                    </div>
+                    <div class="flex items-center gap-2.5 flex-1 max-w-[200px]">
+                        <span class="text-xs font-bold text-white/70 w-7 text-left">${dMin}°</span>
+                        <div class="flex-1 h-2 rounded-full bg-white/15 relative overflow-hidden">
+                            <div class="h-full rounded-full temp-bar-fill absolute" style="right: ${leftPct}%; width: ${widthPct}%;"></div>
+                        </div>
+                        <span class="text-xs font-extrabold text-amber-200 w-7 text-right">${dMax}°</span>
+                    </div>
+                `;
+                dailyContainer.appendChild(row);
+            }
+
+            // Re-init Lucide icons
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+
+            // Apply real mood atmosphere
+            applySkyMood(currentRealMood);
+        }
+
+        // Fetch Live Weather Data with localStorage caching
+        async function fetchWeather(forceRefresh = false) {
+            const refreshIcon = document.getElementById('refresh-icon');
+            refreshIcon.classList.add('animate-spin');
+
+            // Load cache immediately for instant wow experience
+            if (!forceRefresh) {
+                try {
+                    const cached = localStorage.getItem(CACHE_KEY);
+                    if (cached) {
+                        const parsed = JSON.parse(cached);
+                        renderWeather(parsed.data, 'بيانات محفوظة مؤقتاً');
+                    }
+                } catch (e) {
+                    console.warn('Cache read error', e);
+                }
+            }
+
+            try {
+                const res = await fetch(API_URL, { cache: 'no-store' });
+                if (!res.ok) throw new Error('Network error');
+                const data = await res.json();
+                localStorage.setItem(CACHE_KEY, JSON.stringify({ data, timestamp: Date.now() }));
+                renderWeather(data, 'متصل مباشرة • Open-Meteo');
+            } catch (err) {
+                console.warn('Using fallback weather data:', err);
+                const cached = localStorage.getItem(CACHE_KEY);
+                if (!cached) {
+                    renderWeather(getFallbackData(), 'وضع تجريبي (غير متصل)');
+                }
+            } finally {
+                setTimeout(() => refreshIcon.classList.remove('animate-spin'), 500);
+            }
+        }
+
+        // --- Dynamic Sky & Particle Animation Engine ---
+        const canvas = document.getElementById('weather-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            initParticles();
+        }
+
+        function initParticles() {
+            particles = [];
+            const w = canvas.width;
+            const h = canvas.height;
+
+            if (activeMood === 'rain' || activeMood === 'storm') {
+                const count = activeMood === 'storm' ? 140 : 95;
+                for (let i = 0; i < count; i++) {
+                    particles.push({
+                        type: 'rain',
+                        x: Math.random() * w,
+                        y: Math.random() * h,
+                        len: 14 + Math.random() * 18,
+                        speed: 12 + Math.random() * 10,
+                        opacity: 0.25 + Math.random() * 0.45
+                    });
+                }
+            } else if (activeMood === 'night') {
+                for (let i = 0; i < 85; i++) {
+                    particles.push({
+                        type: 'star',
+                        x: Math.random() * w,
+                        y: Math.random() * (h * 0.72),
+                        r: 0.8 + Math.random() * 1.8,
+                        alpha: Math.random(),
+                        speed: 0.008 + Math.random() * 0.015
+                    });
+                }
+            } else if (activeMood === 'cloudy' || activeMood === 'clear-day') {
+                const count = activeMood === 'cloudy' ? 9 : 4;
+                for (let i = 0; i < count; i++) {
+                    particles.push({
+                        type: 'cloud',
+                        x: Math.random() * w,
+                        y: Math.random() * (h * 0.48),
+                        r: 80 + Math.random() * 130,
+                        speed: 0.15 + Math.random() * 0.25,
+                        opacity: activeMood === 'cloudy' ? 0.16 : 0.12
+                    });
+                }
+            }
+        }
+
+        function animateCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            for (const p of particles) {
+                if (p.type === 'rain') {
+                    ctx.beginPath();
+                    ctx.strokeStyle = `rgba(226, 232, 240, ${p.opacity})`;
+                    ctx.lineWidth = 1.4;
+                    ctx.moveTo(p.x, p.y);
+                    ctx.lineTo(p.x - 3, p.y + p.len);
+                    ctx.stroke();
+
+                    p.y += p.speed;
+                    p.x -= 2.2;
+                    if (p.y > canvas.height) {
+                        p.y = -20;
+                        p.x = Math.random() * (canvas.width + 60);
+                    }
+                } else if (p.type === 'star') {
+                    p.alpha += p.speed;
+                    const glow = (Math.sin(p.alpha) + 1) / 2;
+                    ctx.beginPath();
+                    ctx.fillStyle = `rgba(255, 255, 255, ${0.25 + glow * 0.75})`;
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (p.type === 'cloud') {
+                    ctx.beginPath();
+                    const grad = ctx.createRadialGradient(p.x, p.y, 10, p.x, p.y, p.r);
+                    grad.addColorStop(0, `rgba(255, 255, 255, ${p.opacity})`);
+                    grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    p.x += p.speed;
+                    if (p.x - p.r > canvas.width) {
+                        p.x = -p.r;
+                    }
+                }
+            }
+
+            requestAnimationFrame(animateCanvas);
+        }
+
+        function triggerLightning() {
+            if (activeMood !== 'storm') return;
+            const overlay = document.getElementById('lightning-overlay');
+            overlay.classList.remove('flash-active');
+            void overlay.offsetWidth;
+            overlay.classList.add('flash-active');
+
+            const nextDelay = 3000 + Math.random() * 5500;
+            lightningTimer = setTimeout(triggerLightning, nextDelay);
+        }
+
+        function applySkyMood(mood) {
+            activeMood = mood;
+            const skyBg = document.getElementById('sky-bg');
+            const sunOrb = document.getElementById('sun-orb');
+
+            skyBg.className = `sky-bg sky-${mood}`;
+            sunOrb.style.opacity = mood === 'clear-day' ? '1' : '0';
+
+            if (lightningTimer) {
+                clearTimeout(lightningTimer);
+                lightningTimer = null;
+            }
+            if (mood === 'storm') {
+                lightningTimer = setTimeout(triggerLightning, 1200);
+            }
+
+            initParticles();
+        }
+
+        // Mood Preview Buttons
+        document.querySelectorAll('.mood-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.mood-btn').forEach(b => {
+                    b.classList.remove('bg-white', 'text-slate-900', 'shadow');
+                    b.classList.add('text-white/90', 'hover:bg-white/15');
+                });
+                btn.classList.add('bg-white', 'text-slate-900', 'shadow');
+                btn.classList.remove('text-white/90', 'hover:bg-white/15');
+
+                const selected = btn.dataset.mood;
+                if (selected === 'live') {
+                    applySkyMood(currentRealMood);
+                } else {
+                    applySkyMood(selected);
+                }
+            });
+        });
+
+        // Refresh Button
+        document.getElementById('refresh-btn').addEventListener('click', () => fetchWeather(true));
+
+        // Init on Load
+        window.addEventListener('resize', resizeCanvas);
+        window.onload = () => {
+            resizeCanvas();
+            animateCanvas();
+            fetchWeather(false);
+        };
+    </script>
+</body>
+</html>
